@@ -1,0 +1,470 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Creative WorkSpace</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="header">
+  <a class="logo" href="#">/<span>Tlh Work space</span></a>
+  <div class="header-tag">SANJU SAMSON
+    (Graphic Designer)
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-content">
+    <span class="eyebrow">WELCOME TO MY TLH WORKS</span>
+
+    <div class="hero-title-wrap">
+      <h1 class="hero-title">
+        <span class="title-line">CREATIVITY.</span>
+        <span class="title-line">MEETS.</span>
+        <span class="title-line" id="lh">DESIGN.</span>
+      </h1>
+
+      <div class="web-effect" aria-hidden="true">
+        <i></i><i></i><i></i><i></i>
+        <i></i><i></i><i></i><i></i>
+        <i></i><i></i><i></i><i></i>
+      </div>
+    </div>
+
+    <p>Every Creative Mind Has a Story</p>
+    <a href="#software" class="explore">EXPLORE MY WORKS ↓</a>
+  </div>
+
+ <div class="hero-art">
+  <div class="orbit orbit-one"></div>
+  <div class="orbit orbit-two"></div>
+
+ <img src="./samson.png"
+     class="hero-image"
+     alt="Creative Tools">
+
+
+  <button class="fire-btn">CLICK HERE</button>
+
+
+  <div class="floating f-one">✦</div>
+  <div class="floating f-two">✧</div>
+  <div class="floating f-three">✦</div>
+</div>
+</section>
+
+<section id="software" class="software-section reveal-section">
+  <div class="section-heading">
+    <span>MY CREATIVE TOOLS</span>
+    <h2>SELECT YOUR <span>SOFTWARE.</span></h2>
+    <p>Choose a software to explore its designs.</p>
+  </div>
+  <div class="software-grid" id="softwareGrid"></div>
+</section>
+
+<section id="gallerySection" class="gallery-section reveal-section">
+  <div class="gallery-heading">
+    <div>
+      <span class="eyebrow">MY DESIGN COLLECTION</span>
+      <h2 id="galleryTitle">All Works</h2>
+      <p id="workCount">0 Projects</p>
+    </div>
+
+    <label class="upload-btn">
+      + UPLOAD WORK
+      <input type="file" id="fileInput"
+      accept="image/jpeg,image/png,image/webp,video/mp4" multiple hidden>
+    </label>
+  </div>
+
+  <div class="gallery" id="gallery"></div>
+
+  <div class="empty" id="empty">
+    <div class="empty-icon">✧</div>
+    <h3>NO WORKS YET</h3>
+    <p>Upload your first creative design here.</p>
+  </div>
+</section>
+
+<footer>
+  <h3>CREATIVE<span>SPACE.</span></h3>
+  <p>MADE WITH CREATIVITY © 2026</p>
+</footer>
+
+<div class="modal" id="modal">
+  <button class="modal-close" id="modalClose">×</button>
+  <div id="modalContent"></div>
+</div>
+
+<script>
+// SOFTWARE LIST
+const apps = [
+  {name:"Photoshop",icon:"Ps",desc:"Photo Editing & Poster Design"},
+  {name:"Illustrator",icon:"Ai",desc:"Vector & Graphic Design"},
+  {name:"Acrobat",icon:"PDF",desc:"PDF & Document Design"},
+  {name:"Premiere Pro",icon:"Pr",desc:"Video Editing & Reels"},
+  {name:"After Effects",icon:"Ae",desc:"Motion Graphics & Animation"},
+  {name:"CapCut",icon:"CC",desc:"Creative Video Editing"}
+];
+
+let selected = "All Works";
+let db;
+let currentURLs = [];
+let previewURL = null;
+
+const gallery = document.getElementById("gallery");
+const grid = document.getElementById("softwareGrid");
+const input = document.getElementById("fileInput");
+
+// DATABASE
+function openDatabase() {
+  return new Promise((resolve,reject) => {
+    const request = indexedDB.open("CreativeWorkSpaceDB",1);
+
+    request.onupgradeneeded = e => {
+      e.target.result.createObjectStore("works",{keyPath:"id"});
+    };
+
+    request.onsuccess = e => {
+      db = e.target.result;
+      resolve(db);
+    };
+
+    request.onerror = () => reject(request.error);
+  });
+}
+
+function getAllWorks() {
+  return new Promise((resolve,reject) => {
+    const tx = db.transaction("works","readonly");
+    const req = tx.objectStore("works").getAll();
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function saveWork(work) {
+  return new Promise((resolve,reject) => {
+    const tx = db.transaction("works","readwrite");
+    tx.objectStore("works").put(work);
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+function deleteWork(id) {
+  return new Promise((resolve,reject) => {
+    const tx = db.transaction("works","readwrite");
+    tx.objectStore("works").delete(id);
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+// SOFTWARE CARDS
+function renderApps() {
+  grid.innerHTML = "";
+
+  const allApps = [
+    {name:"All Works",icon:"ALL",desc:"Explore all creative projects"},
+    ...apps
+  ];
+
+  allApps.forEach(app => {
+    const card = document.createElement("div");
+    card.className = "software-card reveal-card";
+
+    const icon = document.createElement("div");
+    icon.className = "app-icon";
+    icon.textContent = app.icon;
+
+    const title = document.createElement("h3");
+    title.textContent = app.name;
+
+    const desc = document.createElement("p");
+    desc.textContent = app.desc;
+
+    card.append(icon,title,desc);
+    card.onclick = () => selectSoftware(app.name);
+
+    card.addEventListener("mousemove",e => {
+      const r = card.getBoundingClientRect();
+      const x = (e.clientX-r.left)/r.width;
+      const y = (e.clientY-r.top)/r.height;
+      card.style.transform =
+      `perspective(800px) rotateX(${(0.5-y)*12}deg) rotateY(${(x-0.5)*12}deg) translateY(-5px)`;
+    });
+
+    card.addEventListener("mouseleave",() => {
+      card.style.transform = "";
+    });
+
+    grid.appendChild(card);
+  });
+
+  observeReveal();
+}
+
+function selectSoftware(name) {
+  selected = name;
+  document.getElementById("galleryTitle").textContent = name;
+  renderGallery();
+  document.getElementById("gallerySection").scrollIntoView({behavior:"smooth"});
+}
+
+// UPLOAD
+input.addEventListener("change",async e => {
+  const files = [...e.target.files];
+
+  if(selected === "All Works") {
+    alert("Please select a software first.");
+    input.value = "";
+    return;
+  }
+
+  for(const file of files) {
+    if(!["image/jpeg","image/png","image/webp","video/mp4"].includes(file.type)) {
+      alert("Only JPG, PNG, WebP and MP4 files are supported.");
+      continue;
+    }
+
+    try {
+      await saveWork({
+        id:crypto.randomUUID(),
+        name:file.name,
+        category:selected,
+        type:file.type,
+        blob:file,
+        date:new Date().toISOString()
+      });
+    } catch(error) {
+      alert("Storage is full or upload failed.");
+      break;
+    }
+  }
+
+  input.value = "";
+  await renderGallery();
+});
+
+// GALLERY
+async function renderGallery() {
+  currentURLs.forEach(URL.revokeObjectURL);
+  currentURLs = [];
+
+  const works = await getAllWorks();
+
+  const filtered = works
+    .filter(w => selected==="All Works" || w.category===selected)
+    .sort((a,b) => new Date(b.date)-new Date(a.date));
+
+  gallery.innerHTML = "";
+
+  document.getElementById("workCount").textContent =
+    filtered.length+" Projects";
+
+  document.getElementById("empty").style.display =
+    filtered.length ? "none" : "block";
+
+  filtered.forEach(work => {
+    const card = document.createElement("article");
+    card.className = "work-card reveal-card";
+
+    const url = URL.createObjectURL(work.blob);
+    currentURLs.push(url);
+
+    const media = document.createElement(
+      work.type.startsWith("video/") ? "video" : "img"
+    );
+
+    media.className = "work-media";
+    media.src = url;
+
+    if(work.type.startsWith("video/")) {
+      media.muted = true;
+      media.preload = "metadata";
+    }
+
+    media.onclick = () => openPreview(work);
+
+    const info = document.createElement("div");
+    info.className = "work-info";
+
+    const name = document.createElement("div");
+    name.className = "work-name";
+    name.textContent = work.name;
+
+    const category = document.createElement("div");
+    category.className = "work-category";
+    category.textContent = work.category;
+
+    const actions = document.createElement("div");
+    actions.className = "work-actions";
+
+    const download = document.createElement("button");
+    download.textContent = "↓ Download";
+    download.onclick = () => downloadWork(work);
+
+    const remove = document.createElement("button");
+    remove.textContent = "Delete";
+    remove.className = "delete";
+
+    remove.onclick = async () => {
+      if(confirm("Delete this work?")) {
+        await deleteWork(work.id);
+        renderGallery();
+      }
+    };
+
+    actions.append(download,remove);
+    info.append(name,category,actions);
+    card.append(media,info);
+    gallery.appendChild(card);
+  });
+
+  observeReveal();
+}
+
+// PREVIEW
+function openPreview(work) {
+  const modal = document.getElementById("modal");
+  const content = document.getElementById("modalContent");
+
+  if(previewURL) URL.revokeObjectURL(previewURL);
+
+  previewURL = URL.createObjectURL(work.blob);
+  content.innerHTML = "";
+
+  const media = document.createElement(
+    work.type.startsWith("video/") ? "video" : "img"
+  );
+
+  media.src = previewURL;
+
+  if(work.type.startsWith("video/")) {
+    media.controls = true;
+    media.autoplay = true;
+  }
+
+  content.appendChild(media);
+  modal.classList.add("show");
+}
+
+function closePreview() {
+  document.getElementById("modal").classList.remove("show");
+
+  if(previewURL) {
+    URL.revokeObjectURL(previewURL);
+    previewURL = null;
+  }
+
+  document.getElementById("modalContent").innerHTML = "";
+}
+
+document.getElementById("modalClose").onclick = closePreview;
+
+document.getElementById("modal").onclick = e => {
+  if(e.target.id==="modal") closePreview();
+};
+
+document.addEventListener("keydown",e => {
+  if(e.key==="Escape") closePreview();
+});
+
+// DOWNLOAD
+function downloadWork(work) {
+  const url = URL.createObjectURL(work.blob);
+  const a = document.createElement("a");
+
+  a.href = url;
+  a.download = work.name;
+
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+}
+
+// SCROLL ANIMATIONS
+const hero = document.querySelector(".hero");
+const heroTitle = document.querySelector(".hero-title");
+const webEffect = document.querySelector(".web-effect");
+
+function updateScrollEffect() {
+  const heroRect = hero.getBoundingClientRect();
+  const heroHeight = hero.offsetHeight;
+
+  const progress = Math.min(
+    1,
+    Math.max(0, (window.innerHeight - heroRect.top) / (heroHeight + window.innerHeight * 0.35))
+  );
+
+  document.documentElement.style.setProperty("--scroll-progress",progress);
+
+  if(progress > 0.12) {
+    webEffect.classList.add("web-active");
+  } else {
+    webEffect.classList.remove("web-active");
+  }
+
+  heroTitle.style.setProperty("--title-progress",progress);
+}
+
+window.addEventListener("scroll",updateScrollEffect,{passive:true});
+window.addEventListener("resize",updateScrollEffect);
+
+// SCROLL REVEAL
+const revealObserver = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if(entry.isIntersecting) {
+      entry.target.classList.add("visible");
+      revealObserver.unobserve(entry.target);
+    }
+  });
+},{threshold:0.12});
+
+function observeReveal() {
+  document.querySelectorAll(".reveal-section, .reveal-card").forEach(el => {
+    if(!el.classList.contains("visible")) {
+      revealObserver.observe(el);
+    }
+  });
+}
+
+// START
+async function startWebsite() {
+  try {
+    await openDatabase();
+    renderApps();
+    await renderGallery();
+    observeReveal();
+    updateScrollEffect();
+  } catch(error) {
+    alert("Database could not open. Try using Chrome or Edge.");
+  }
+}
+
+// BLUE FIRE CLICK EFFECT
+const heroArt = document.querySelector(".hero-art");
+
+if (heroArt) {
+  heroArt.addEventListener("click", () => {
+    heroArt.classList.remove("fire-active");
+    void heroArt.offsetWidth;
+    heroArt.classList.add("fire-active");
+
+    setTimeout(() => {
+      heroArt.classList.remove("fire-active");
+    }, 1500);
+  });
+}   
+
+startWebsite();
+</script>
+
+</body>
+</html>
